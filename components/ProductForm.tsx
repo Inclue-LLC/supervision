@@ -58,9 +58,6 @@ export default function ProductForm({ characters, licensees, onClose }: Props) {
         return;
       }
     }
-    if (validNames.length === 1 && lastProduct) {
-      router.push(`/products/${lastProduct.id}`);
-    }
     router.refresh();
     onClose();
     setSaving(false);
