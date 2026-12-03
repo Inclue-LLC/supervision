@@ -12,6 +12,7 @@ export default function ImageUpload({ values, onChange }: Props) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [lightbox, setLightbox] = useState<string | null>(null);
 
   async function uploadFile(file: File) {
     if (!file.type.startsWith("image/")) {
@@ -56,6 +57,26 @@ export default function ImageUpload({ values, onChange }: Props) {
 
   return (
     <div>
+      {lightbox && (
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+          onClick={() => setLightbox(null)}
+        >
+          <img
+            src={lightbox}
+            alt="拡大表示"
+            className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <button
+            className="absolute top-4 right-4 text-white text-3xl leading-none hover:text-gray-300"
+            onClick={() => setLightbox(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       {values.length > 0 && (
         <div className="flex flex-wrap gap-3 mb-3">
           {values.map((url, i) => (
@@ -63,7 +84,8 @@ export default function ImageUpload({ values, onChange }: Props) {
               <img
                 src={url}
                 alt={`画像 ${i + 1}`}
-                className="w-32 h-32 object-contain rounded-xl border border-gray-200 bg-gray-50"
+                onClick={() => setLightbox(url)}
+                className="w-32 h-32 object-contain rounded-xl border border-gray-200 bg-gray-50 cursor-zoom-in hover:opacity-90 transition-opacity"
               />
               <button
                 type="button"

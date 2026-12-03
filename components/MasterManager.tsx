@@ -215,7 +215,6 @@ export default function MasterManager({ characters: initChars, licensees: initLi
               autoFocus
               value={newCharName}
               onChange={(e) => setNewCharName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addChar()}
               placeholder="キャラクター名"
               className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
@@ -256,7 +255,6 @@ export default function MasterManager({ characters: initChars, licensees: initLi
               autoFocus
               value={newLicenseeName}
               onChange={(e) => setNewLicenseeName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addLicensee()}
               placeholder="ライセンシー名"
               className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />

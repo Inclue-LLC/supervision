@@ -81,11 +81,7 @@ export default function StageSection({ productId, stageType, stage, onDelete }: 
     setSaving(false);
     setSaved(true);
     setStageUpdatedAt(new Date().toISOString());
-    if (isSample && newSatoStatus === "APPROVED") {
-      router.push("/");
-    } else {
-      setTimeout(() => setSaved(false), 2000);
-    }
+    router.push("/");
   }
 
   async function handleDelete() {

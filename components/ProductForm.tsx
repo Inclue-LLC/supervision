@@ -12,14 +12,64 @@ type Props = {
   onClose: () => void;
 };
 
-export default function ProductForm({ characters, licensees, onClose }: Props) {
+export default function ProductForm({ characters: initialChars, licensees: initialLicensees, onClose }: Props) {
   const router = useRouter();
-  const [characterId, setCharacterId] = useState(characters[0]?.id ?? "");
+  const [characters, setCharacters] = useState<Character[]>(initialChars);
+  const [licensees, setLicensees] = useState<Licensee[]>(initialLicensees);
+  const [characterId, setCharacterId] = useState(initialChars[0]?.id ?? "");
   const [licenseeId, setLicenseeId] = useState("");
   const [theme, setTheme] = useState("");
   const [names, setNames] = useState<string[]>([""]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+
+  // Inline character creation
+  const [showNewChar, setShowNewChar] = useState(false);
+  const [newCharName, setNewCharName] = useState("");
+  const [newCharAuthor, setNewCharAuthor] = useState(false);
+  const [savingChar, setSavingChar] = useState(false);
+
+  // Inline licensee creation
+  const [showNewLicensee, setShowNewLicensee] = useState(false);
+  const [newLicenseeName, setNewLicenseeName] = useState("");
+  const [savingLicensee, setSavingLicensee] = useState(false);
+
+  async function createCharacter() {
+    if (!newCharName.trim()) return;
+    setSavingChar(true);
+    const res = await fetch("/api/characters", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newCharName.trim(), requiresAuthorReview: newCharAuthor }),
+    });
+    if (res.ok) {
+      const c: Character = await res.json();
+      setCharacters((prev) => [...prev, c]);
+      setCharacterId(c.id);
+      setNewCharName("");
+      setNewCharAuthor(false);
+      setShowNewChar(false);
+    }
+    setSavingChar(false);
+  }
+
+  async function createLicensee() {
+    if (!newLicenseeName.trim()) return;
+    setSavingLicensee(true);
+    const res = await fetch("/api/licensees", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: newLicenseeName.trim() }),
+    });
+    if (res.ok) {
+      const l: Licensee = await res.json();
+      setLicensees((prev) => [...prev, l]);
+      setLicenseeId(l.id);
+      setNewLicenseeName("");
+      setShowNewLicensee(false);
+    }
+    setSavingLicensee(false);
+  }
 
   function addName() {
     setNames((prev) => [...prev, ""]);
@@ -42,16 +92,13 @@ export default function ProductForm({ characters, licensees, onClose }: Props) {
     }
     setSaving(true);
     setError("");
-    let lastProduct = null;
     for (const name of validNames) {
       const res = await fetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, theme: theme.trim() || null, characterId, licenseeId: licenseeId || null }),
       });
-      if (res.ok) {
-        lastProduct = await res.json();
-      } else {
+      if (!res.ok) {
         const data = await res.json();
         setError(data.error ?? "エラーが発生しました");
         setSaving(false);
@@ -67,8 +114,8 @@ export default function ProductForm({ characters, licensees, onClose }: Props) {
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-md">
-        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
+      <div className="bg-white rounded-xl shadow-xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between sticky top-0 bg-white">
           <h2 className="text-base font-semibold text-gray-900">商品追加</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xl leading-none">×</button>
         </div>
@@ -79,18 +126,65 @@ export default function ProductForm({ characters, licensees, onClose }: Props) {
             <label className="block text-sm font-medium text-gray-700 mb-1.5">
               キャラクター <span className="text-red-500">*</span>
             </label>
-            {characters.length === 0 ? (
-              <p className="text-sm text-gray-400">マスタ管理からキャラクターを登録してください</p>
+            {!showNewChar ? (
+              <div className="flex gap-2">
+                {characters.length === 0 ? (
+                  <span className="text-sm text-gray-400 flex-1">キャラクターがまだありません</span>
+                ) : (
+                  <select
+                    value={characterId}
+                    onChange={(e) => setCharacterId(e.target.value)}
+                    className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    {characters.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name}{c.requiresAuthorReview ? "（作家監修）" : ""}</option>
+                    ))}
+                  </select>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowNewChar(true)}
+                  className="text-sm text-blue-600 hover:underline whitespace-nowrap"
+                >
+                  + 新規作成
+                </button>
+              </div>
             ) : (
-              <select
-                value={characterId}
-                onChange={(e) => setCharacterId(e.target.value)}
-                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {characters.map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+              <div className="border border-blue-200 rounded-lg p-3 space-y-2 bg-blue-50">
+                <input
+                  value={newCharName}
+                  onChange={(e) => setNewCharName(e.target.value)}
+                  placeholder="キャラクター名"
+                  autoFocus
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                />
+                <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={newCharAuthor}
+                    onChange={(e) => setNewCharAuthor(e.target.checked)}
+                    className="rounded"
+                  />
+                  作家監修あり
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={createCharacter}
+                    disabled={savingChar || !newCharName.trim()}
+                    className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {savingChar ? "追加中..." : "追加"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setShowNewChar(false); setNewCharName(""); setNewCharAuthor(false); }}
+                    className="text-sm text-gray-500 px-3 py-1.5 rounded-lg hover:bg-gray-100"
+                  >
+                    キャンセル
+                  </button>
+                </div>
+              </div>
             )}
           </div>
 
@@ -100,16 +194,54 @@ export default function ProductForm({ characters, licensees, onClose }: Props) {
               ライセンシー
               <span className="ml-1 text-xs text-gray-400">（なければ自社製造）</span>
             </label>
-            <select
-              value={licenseeId}
-              onChange={(e) => setLicenseeId(e.target.value)}
-              className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">自社製造</option>
-              {licensees.map((l) => (
-                <option key={l.id} value={l.id}>{l.name}</option>
-              ))}
-            </select>
+            {!showNewLicensee ? (
+              <div className="flex gap-2">
+                <select
+                  value={licenseeId}
+                  onChange={(e) => setLicenseeId(e.target.value)}
+                  className="flex-1 border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="">自社製造</option>
+                  {licensees.map((l) => (
+                    <option key={l.id} value={l.id}>{l.name}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowNewLicensee(true)}
+                  className="text-sm text-blue-600 hover:underline whitespace-nowrap"
+                >
+                  + 新規作成
+                </button>
+              </div>
+            ) : (
+              <div className="border border-blue-200 rounded-lg p-3 space-y-2 bg-blue-50">
+                <input
+                  value={newLicenseeName}
+                  onChange={(e) => setNewLicenseeName(e.target.value)}
+                  placeholder="ライセンシー名"
+                  autoFocus
+                  className="w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={createLicensee}
+                    disabled={savingLicensee || !newLicenseeName.trim()}
+                    className="text-sm bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 disabled:opacity-50"
+                  >
+                    {savingLicensee ? "追加中..." : "追加"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { setShowNewLicensee(false); setNewLicenseeName(""); }}
+                    className="text-sm text-gray-500 px-3 py-1.5 rounded-lg hover:bg-gray-100"
+                  >
+                    キャンセル
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Theme */}
