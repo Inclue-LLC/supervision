@@ -4,11 +4,13 @@ import { useState } from "react";
 import StageSection from "./StageSection";
 import { STAGE_TYPE_LABELS, StageType } from "@/lib/types";
 
+const ITEM_APPROVAL: StageType[] = ["ITEM_APPROVAL"];
 const DESIGN_QUICK: StageType[] = ["DESIGN_1", "DESIGN_2", "DESIGN_3"];
 const DESIGN_EXTRA: StageType[] = ["DESIGN_4", "DESIGN_5"];
 const SAMPLE_QUICK: StageType[] = ["SAMPLE_1", "SAMPLE_2", "SAMPLE_3"];
 const SAMPLE_EXTRA: StageType[] = ["SAMPLE_4", "SAMPLE_5"];
 const ALL_ORDERED: StageType[] = [
+  ...ITEM_APPROVAL,
   ...DESIGN_QUICK, ...DESIGN_EXTRA,
   ...SAMPLE_QUICK, ...SAMPLE_EXTRA,
 ];
@@ -95,6 +97,14 @@ export default function ProductStages({ productId, stages, requiresAuthorReview 
     <div className="space-y-4">
       {/* Stage selector */}
       <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
+        {/* Item approval row */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-xs font-semibold text-gray-400 w-16 shrink-0">許諾</span>
+          <StageButton type="ITEM_APPROVAL" />
+        </div>
+
+        <div className="border-t border-gray-100" />
+
         {/* Design row */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-semibold text-gray-400 w-16 shrink-0">デザイン</span>

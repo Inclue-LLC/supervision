@@ -54,6 +54,7 @@ model ReviewStage {
 }
 
 enum StageType {
+  ITEM_APPROVAL
   DESIGN_1
   DESIGN_2
   DESIGN_3

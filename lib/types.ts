@@ -1,10 +1,12 @@
 export type StageType =
+  | "ITEM_APPROVAL"
   | "DESIGN_1" | "DESIGN_2" | "DESIGN_3" | "DESIGN_4" | "DESIGN_5"
   | "SAMPLE_1" | "SAMPLE_2" | "SAMPLE_3" | "SAMPLE_4" | "SAMPLE_5";
 export type SatoStatus = "PENDING" | "IN_REVIEW" | "REVISION_NEEDED" | "APPROVED";
 export type AuthorStatus = "NOT_REQUIRED" | "PENDING" | "IN_REVIEW" | "REVISION_NEEDED" | "APPROVED";
 
 export const STAGE_TYPE_LABELS: Record<StageType, string> = {
+  ITEM_APPROVAL: "アイテム許諾",
   DESIGN_1: "デザイン1",
   DESIGN_2: "デザイン2",
   DESIGN_3: "デザイン3",
@@ -18,6 +20,7 @@ export const STAGE_TYPE_LABELS: Record<StageType, string> = {
 };
 
 export const STAGE_TYPES: StageType[] = [
+  "ITEM_APPROVAL",
   "DESIGN_1", "DESIGN_2", "DESIGN_3", "DESIGN_4", "DESIGN_5",
   "SAMPLE_1", "SAMPLE_2", "SAMPLE_3", "SAMPLE_4", "SAMPLE_5",
 ];
