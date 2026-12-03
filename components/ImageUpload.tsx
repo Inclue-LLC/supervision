@@ -14,25 +14,35 @@ export default function ImageUpload({ values, onChange }: Props) {
   const [error, setError] = useState("");
   const [lightbox, setLightbox] = useState<string | null>(null);
 
-  async function uploadFile(file: File) {
-    if (!file.type.startsWith("image/")) {
+  const [uploadCount, setUploadCount] = useState(0);
+
+  async function uploadFiles(files: File[]) {
+    const imageFiles = files.filter((f) => f.type.startsWith("image/"));
+    if (imageFiles.length === 0) {
       setError("画像ファイル（JPG・PNG・GIF・WebP等）のみアップロードできます");
       return;
     }
     setUploading(true);
+    setUploadCount(imageFiles.length);
     setError("");
     try {
-      const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
-      const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const blob = await upload(filename, file, {
-        access: "public",
-        handleUploadUrl: "/api/upload",
-      });
-      onChange([...values, blob.url]);
+      const urls = await Promise.all(
+        imageFiles.map(async (file) => {
+          const ext = file.name.split(".").pop()?.toLowerCase() ?? "jpg";
+          const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+          const blob = await upload(filename, file, {
+            access: "public",
+            handleUploadUrl: "/api/upload",
+          });
+          return blob.url;
+        })
+      );
+      onChange([...values, ...urls]);
     } catch (e) {
       setError(e instanceof Error ? e.message : "アップロードに失敗しました");
     } finally {
       setUploading(false);
+      setUploadCount(0);
     }
   }
 
@@ -40,14 +50,14 @@ export default function ImageUpload({ values, onChange }: Props) {
     (e: React.DragEvent) => {
       e.preventDefault();
       setDragging(false);
-      Array.from(e.dataTransfer.files).forEach(uploadFile);
+      uploadFiles(Array.from(e.dataTransfer.files));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [values]
   );
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    Array.from(e.target.files ?? []).forEach(uploadFile);
+    uploadFiles(Array.from(e.target.files ?? []));
     e.target.value = "";
   };
 
@@ -116,7 +126,9 @@ export default function ImageUpload({ values, onChange }: Props) {
             onChange={handleChange}
           />
           {uploading ? (
-            <span className="text-sm text-gray-500">アップロード中...</span>
+            <span className="text-sm text-gray-500">
+              {uploadCount > 1 ? `${uploadCount}枚をアップロード中...` : "アップロード中..."}
+            </span>
           ) : (
             <>
               <span className="text-2xl mb-1">🖼️</span>
