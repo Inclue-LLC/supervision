@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { StageType, AuthorStatus, STAGE_TYPES, STAGE_TYPE_LABELS } from "@/lib/types";
+import { StageType, AuthorStatus, STAGE_TYPES } from "@/lib/types";
 
 type Stage = { stageType: StageType; satoStatus: string; authorStatus: AuthorStatus; fileUrl: string | null };
 type Character = { id: string; name: string; requiresAuthorReview: boolean };
@@ -15,20 +15,6 @@ type Product = {
   isCompleted: boolean;
   stages: Stage[];
   updatedAt: string;
-};
-
-const SATO_STATUS_LABELS: Record<string, string> = {
-  PENDING: "未開始",
-  IN_REVIEW: "作家に監修依頼済み",
-  REVISION_NEEDED: "差し戻し",
-  APPROVED: "校了",
-};
-
-const SATO_STATUS_COLORS: Record<string, string> = {
-  PENDING: "text-gray-400",
-  IN_REVIEW: "text-sky-600",
-  REVISION_NEEDED: "text-amber-600",
-  APPROVED: "text-emerald-600",
 };
 
 function parseFirstImageUrl(fileUrl: string | null): string | null {
@@ -50,6 +36,7 @@ function getLatestStage(stages: Stage[]): Stage | null {
 
 export default function ItemGallery({ products }: { products: Product[] }) {
   const [query, setQuery] = useState("");
+  const [lightbox, setLightbox] = useState<string | null>(null);
 
   const filtered = query.trim()
     ? products.filter((p) =>
@@ -70,6 +57,26 @@ export default function ItemGallery({ products }: { products: Product[] }) {
 
   return (
     <div>
+      {lightbox && (
+        <div
+          className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+          onClick={() => setLightbox(null)}
+        >
+          <img
+            src={lightbox}
+            alt="拡大表示"
+            className="max-w-full max-h-full object-contain rounded-xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <button
+            className="absolute top-4 right-4 text-white text-3xl leading-none hover:text-gray-300"
+            onClick={() => setLightbox(null)}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <div className="px-5 py-4 border-b border-gray-100">
         <input
           value={query}
@@ -92,21 +99,16 @@ export default function ItemGallery({ products }: { products: Product[] }) {
                 )}
                 <span className="text-xs text-gray-400">{gProducts.length}件</span>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {gProducts.map((p) => {
                   const latest = getLatestStage(p.stages);
                   const imgUrl = parseFirstImageUrl(latest?.fileUrl ?? null);
-                  const statusLabel = latest
-                    ? `${STAGE_TYPE_LABELS[latest.stageType]} - ${SATO_STATUS_LABELS[latest.satoStatus] ?? latest.satoStatus}`
-                    : "未開始";
-                  const statusColor = latest ? (SATO_STATUS_COLORS[latest.satoStatus] ?? "text-gray-400") : "text-gray-300";
                   return (
-                    <div
-                      key={p.id}
-                      onClick={() => window.location.href = `/products/${p.id}`}
-                      className="cursor-pointer group"
-                    >
-                      <div className="aspect-square rounded-xl border border-gray-200 bg-gray-50 overflow-hidden mb-1.5 relative">
+                    <div key={p.id} className="group">
+                      <div
+                        className="aspect-square rounded-xl border border-gray-200 bg-gray-50 overflow-hidden mb-2 relative cursor-zoom-in"
+                        onClick={() => imgUrl && setLightbox(imgUrl)}
+                      >
                         {imgUrl ? (
                           <img
                             src={imgUrl}
@@ -114,15 +116,14 @@ export default function ItemGallery({ products }: { products: Product[] }) {
                             className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-300 text-xs">画像なし</div>
+                          <div className="w-full h-full flex items-center justify-center text-gray-300 text-sm">画像なし</div>
                         )}
-                        {p.isCompleted && (
-                          <span className="absolute top-1.5 right-1.5 bg-emerald-500 text-white text-xs px-1.5 py-0.5 rounded-full leading-none">校了</span>
-                        )}
+                        <span className={`absolute top-2 right-2 text-white text-xs px-2 py-0.5 rounded-full leading-none font-medium ${p.isCompleted ? "bg-emerald-500" : "bg-blue-500"}`}>
+                          {p.isCompleted ? "校了" : "進行中"}
+                        </span>
                       </div>
                       <p className="text-xs font-medium text-gray-800 truncate leading-tight">{p.name}</p>
                       <p className="text-xs text-gray-400 truncate">{p.licensee?.name ?? "自社製造"}</p>
-                      <p className={`text-xs truncate ${statusColor}`}>{statusLabel}</p>
                     </div>
                   );
                 })}
