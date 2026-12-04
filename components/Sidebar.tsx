@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const navItems = [
   { href: "/", label: "商品一覧", icon: "📋" },
+  { href: "/gallery", label: "アイテム画像一覧", icon: "🖼️" },
   { href: "/masters", label: "マスタ管理", icon: "⚙️" },
 ];
 
@@ -21,7 +22,7 @@ export default function Sidebar() {
           const active =
             item.href === "/"
               ? pathname === "/" || pathname.startsWith("/products")
-              : pathname.startsWith(item.href);
+              : pathname === item.href || pathname.startsWith(item.href + "/");
           return (
             <Link
               key={item.href}

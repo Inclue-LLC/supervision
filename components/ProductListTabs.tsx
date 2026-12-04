@@ -133,90 +133,9 @@ function ProductTable({ products, emptyText }: { products: Product[]; emptyText:
   );
 }
 
-function ItemGallery({ products }: { products: Product[] }) {
-  const [query, setQuery] = useState("");
-
-  const filtered = query.trim()
-    ? products.filter((p) =>
-        p.name.includes(query) ||
-        p.character.name.includes(query) ||
-        (p.licensee?.name ?? "自社製造").includes(query) ||
-        (p.theme ?? "").includes(query)
-      )
-    : products;
-
-  // Group by character
-  const groups = Object.values(
-    filtered.reduce((acc, p) => {
-      if (!acc[p.character.id]) acc[p.character.id] = { character: p.character, products: [] };
-      acc[p.character.id].products.push(p);
-      return acc;
-    }, {} as Record<string, { character: Character; products: Product[] }>)
-  ).sort((a, b) => a.character.name.localeCompare(b.character.name, "ja"));
-
-  return (
-    <div>
-      <div className="px-5 py-4 border-b border-gray-100">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="商品名・キャラクター・ライセンシーで絞り込み"
-          className="w-full max-w-sm border border-gray-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-      </div>
-
-      {groups.length === 0 ? (
-        <p className="text-sm text-gray-400 text-center py-16">該当する商品がありません</p>
-      ) : (
-        <div className="p-5 space-y-8">
-          {groups.map(({ character, products: gProducts }) => (
-            <div key={character.id}>
-              <div className="flex items-center gap-2 mb-3">
-                <h3 className="text-sm font-semibold text-gray-800">{character.name}</h3>
-                {character.requiresAuthorReview && (
-                  <span className="text-xs text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded">作家監修</span>
-                )}
-                <span className="text-xs text-gray-400">{gProducts.length}件</span>
-              </div>
-              <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                {gProducts.map((p) => {
-                  const latest = getLatestStage(p.stages);
-                  const imgUrl = parseFirstImageUrl(latest?.fileUrl ?? null);
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={() => window.location.href = `/products/${p.id}`}
-                      className="cursor-pointer group"
-                    >
-                      <div className="aspect-square rounded-xl border border-gray-200 bg-gray-50 overflow-hidden mb-1.5">
-                        {imgUrl ? (
-                          <img
-                            src={imgUrl}
-                            alt={p.name}
-                            className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-200"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-gray-300 text-xs">画像なし</div>
-                        )}
-                      </div>
-                      <p className="text-xs font-medium text-gray-800 truncate leading-tight">{p.name}</p>
-                      <p className="text-xs text-gray-400 truncate">{p.licensee?.name ?? "自社製造"}</p>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function ProductListTabs({ inProgress, completed, characters, licensees }: Props) {
-  const [tab, setTab] = useState<"progress" | "completed" | "gallery">("progress");
+  const [tab, setTab] = useState<"progress" | "completed">("progress");
   const [showForm, setShowForm] = useState(false);
-  const allProducts = [...inProgress, ...completed];
 
   return (
     <div>
@@ -238,14 +157,6 @@ export default function ProductListTabs({ inProgress, completed, characters, lic
           >
             校了済み <span className="ml-1 bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full">{completed.length}</span>
           </button>
-          <button
-            onClick={() => setTab("gallery")}
-            className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
-              tab === "gallery" ? "border-blue-600 text-blue-600" : "border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300"
-            }`}
-          >
-            アイテム画像一覧 <span className="ml-1 bg-gray-100 text-gray-600 text-xs px-1.5 py-0.5 rounded-full">{allProducts.length}</span>
-          </button>
         </div>
         <button
           onClick={() => setShowForm(true)}
@@ -258,7 +169,6 @@ export default function ProductListTabs({ inProgress, completed, characters, lic
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         {tab === "progress" && <ProductTable products={inProgress} emptyText="進行中の商品はありません" />}
         {tab === "completed" && <ProductTable products={completed} emptyText="校了済みの商品はありません" />}
-        {tab === "gallery" && <ItemGallery products={allProducts} />}
       </div>
 
       {showForm && (
