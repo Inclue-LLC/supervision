@@ -32,7 +32,10 @@ export async function PATCH(
     stageType.startsWith("SAMPLE_") && data.satoStatus === "APPROVED";
   await prisma.product.update({
     where: { id: productId },
-    data: isSampleApproved ? { isCompleted: true } : {},
+    data: {
+      updatedAt: new Date(),
+      ...(isSampleApproved && { isCompleted: true }),
+    },
   });
 
   return NextResponse.json(stage);
